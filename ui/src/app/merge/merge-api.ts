@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Api } from '../api';
-import type { FileView, MergeOutcome, MergePlan, RefFreshness, RefListing, RefSelection, RepositorySummary, ResolutionAction, SessionResponse, SessionView } from './merge-models';
+import type { DiffView, FileView, MergeOutcome, MergePlan, RefFreshness, RefListing, RefSelection, PlanCommits, PlanFileView, RepositorySummary, ResolutionAction, SessionResponse, SessionView } from './merge-models';
 
 const enc = encodeURIComponent;
 
@@ -17,6 +17,9 @@ export class MergeApi {
   }
   plan(id: string) { return this.api.get<MergePlan>(`/merge/plans/${enc(id)}`); }
   planSessions(id: string) { return this.api.get<{ id: string; state: string; revision: number; createdAt: string; candidateSha?: string }[]>(`/merge/plans/${enc(id)}/sessions`); }
+  planCommits(id: string) { return this.api.get<PlanCommits>(`/merge/plans/${enc(id)}/commits`); }
+  planFile(id: string, entryId: string) { return this.api.get<PlanFileView>(`/merge/plans/${enc(id)}/files/${enc(entryId)}`); }
+  planCommitDiff(id: string, entryId: string, sha: string) { return this.api.get<DiffView>(`/merge/plans/${enc(id)}/files/${enc(entryId)}/commits/${enc(sha)}`); }
   createSession(planId: string) { return this.api.job<{ sessionId: string }>('Creating merge session', `/merge/plans/${enc(planId)}/sessions`, {}); }
   sessions() { return this.api.get<{ id: string; planId: string; repositoryAlias: string; state: string; revision: number; createdAt: string }[]>('/merge/sessions'); }
   session(id: string) { return this.api.get<SessionResponse>(`/merge/sessions/${enc(id)}`); }

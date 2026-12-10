@@ -88,3 +88,20 @@ export function errorHint(message: string): { stale: boolean; text: string } {
   const stale = /\(exit 13\)/.test(message) || /changed since you loaded it/.test(message);
   return { stale, text: stale ? message.replace(/\s*\(exit 13\)$/, '') + ' Your unsaved text stays in the editor until you click Reload file.' : message };
 }
+
+/** "+12 −3" for known line counts; '' when unknown (conflicts, binary files, merge commits). */
+export function lineStat(added?: number | null, deleted?: number | null): string {
+  if (added == null && deleted == null) return '';
+  return `+${added ?? 0} −${deleted ?? 0}`;
+}
+
+/** Compact age of an ISO timestamp relative to `now` (passed in so the output is deterministic). */
+export function ago(iso: string, now: number = Date.now()): string {
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) return '';
+  const s = Math.max(0, Math.round((now - t) / 1000));
+  if (s < 60) return 'just now';
+  const units: [number, string][] = [[365 * 86400, 'y'], [30 * 86400, 'mo'], [7 * 86400, 'w'], [86400, 'd'], [3600, 'h'], [60, 'min']];
+  for (const [n, u] of units) if (s >= n) return `${Math.floor(s / n)}${u} ago`;
+  return 'just now';
+}

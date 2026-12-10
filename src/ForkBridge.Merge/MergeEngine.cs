@@ -35,6 +35,7 @@ public sealed class MergeEngine
     public MergeAnalyzer Analyzer { get; }
     public SessionWorkspace Workspace { get; }
     public ResolutionService Resolutions { get; }
+    public PlanPreviewService Preview { get; }
     public MergeLifecycle Lifecycle { get; }
     private readonly IPullRequestProvider? _pr;
 
@@ -47,6 +48,7 @@ public sealed class MergeEngine
         Analyzer = new MergeAnalyzer(Config, Git, Store, Refs);
         Workspace = new SessionWorkspace(Config, Git, Store);
         Resolutions = new ResolutionService(Config, Git, Store, Workspace);
+        Preview = new PlanPreviewService(Git, Store);
         _pr = pr ?? (Config.Publish.Provider == "azure-devops" ? new AzureDevOpsPullRequestProvider(core.Git, core.Store.Root) : null);
         Lifecycle = new MergeLifecycle(Config, Git, Store, Workspace, runner ?? new ProcessRunner(), _pr);
     }
@@ -99,6 +101,14 @@ public sealed class MergeEngine
         var s = Store.LoadSession(sessionId);
         return Resolutions.GetAsync(s, Store.LoadPlan(s.PlanId), entryId, ct);
     }
+
+    // ---- plan preview (read-only, no session) ---------------------------------------------------
+    public Task<PlanCommits> PlanCommitsAsync(string planId, CancellationToken ct) => Preview.CommitsAsync(Store.LoadPlan(planId), ct);
+
+    public Task<PlanFileView> PlanFileAsync(string planId, string entryId, CancellationToken ct) => Preview.FileAsync(Store.LoadPlan(planId), entryId, ct);
+
+    public Task<DiffView> PlanCommitFileDiffAsync(string planId, string entryId, string sha, CancellationToken ct)
+        => Preview.CommitFileDiffAsync(Store.LoadPlan(planId), entryId, sha, ct);
 
     public Task<SessionView> SaveDraftAsync(string sessionId, SaveDraftRequest r, CancellationToken ct)
         => MutateAsync(sessionId, (s, p) => Resolutions.SaveDraftAsync(s, p, r, ct));

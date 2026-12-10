@@ -74,7 +74,25 @@ public class MergeWebTests
         var plan = await c.Job("/api/merge/plans", new { alias = "app", source = new { @namespace = "Remote", name = "feature/x" }, target = new { @namespace = "Remote", name = "develop" } });
         Assert.Equal("Conflicts", plan.GetProperty("outcome").GetString());
         var planId = plan.GetProperty("planId").GetString();
-        var sess = await c.Job($"/api/merge/plans/{planId}/sessions", new { });
+
+        // Plan preview: read-only, token protected, no session needed.
+        Assert.Equal(HttpStatusCode.Unauthorized, (await http.GetAsync($"/api/merge/plans/{planId}/commits")).StatusCode);
+        var (cst, commits) = await c.Send(HttpMethod.Get, $"/api/merge/plans/{planId}/commits");
+        Assert.Equal(HttpStatusCode.OK, cst);
+        Assert.Equal("src", commits.GetProperty("incoming")[0].GetProperty("subject").GetString());
+        var (_, fullPlan) = await c.Send(HttpMethod.Get, $"/api/merge/plans/{planId}");
+        var pe = fullPlan.GetProperty("entries")[0].GetProperty("id").GetString();
+        var (pst, pv) = await c.Send(HttpMethod.Get, $"/api/merge/plans/{planId}/files/{pe}");
+        Assert.Equal(HttpStatusCode.OK, pst);
+        Assert.Contains("+SRC", pv.GetProperty("sourceChanges").GetProperty("diff").GetString());
+        var hsha = pv.GetProperty("sourceHistory")[0].GetProperty("sha").GetString();
+        var (dst, dv) = await c.Send(HttpMethod.Get, $"/api/merge/plans/{planId}/files/{pe}/commits/{hsha}");
+        Assert.Equal(HttpStatusCode.OK, dst);
+        Assert.Contains("+SRC", dv.GetProperty("diff").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.Send(HttpMethod.Get, $"/api/merge/plans/{planId}/files/{pe}/commits/HEAD")).Item1);
+        Assert.Equal(HttpStatusCode.NotFound, (await c.Send(HttpMethod.Get, $"/api/merge/plans/{planId}/files/enope")).Item1);
+
+        var sess =await c.Job($"/api/merge/plans/{planId}/sessions", new { });
         var sid = sess.GetProperty("sessionId").GetString();
         var (_, sv) = await c.Send(HttpMethod.Get, $"/api/merge/sessions/{sid}");
         Assert.True(sv.GetProperty("integrity").GetProperty("ok").GetBoolean());

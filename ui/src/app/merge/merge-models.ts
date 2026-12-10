@@ -20,7 +20,7 @@ export interface SideBlob { mode: string; sha: string; }
 export interface EntryCapabilities { supported: boolean; editText: boolean; takeTarget: boolean; takeSource: boolean; keepModified: boolean; delete: boolean; restriction: string; reason?: string; }
 export interface MergeEntry {
   id: string; path: string; oldPath?: string; status: EntryStatus; conflict: ConflictKind; targetChange?: string; sourceChange?: string;
-  base?: SideBlob; target?: SideBlob; source?: SideBlob; result?: SideBlob; binary: boolean; messages: string[]; relatedPaths: string[]; capabilities: EntryCapabilities;
+  base?: SideBlob; target?: SideBlob; source?: SideBlob; result?: SideBlob; binary: boolean; added?: number | null; deleted?: number | null; messages: string[]; relatedPaths: string[]; capabilities: EntryCapabilities;
 }
 export interface MergeCounts { sourceOnlyCommits: number; targetOnlyCommits: number; changed: number; autoMerged: number; incoming: number; conflicted: number; unsupported: number; }
 export interface MergeFinding { code: string; severity: string; message: string; paths?: string[]; }
@@ -53,4 +53,12 @@ export interface FileView {
   base: SideView; target: SideView; source: SideView; result: SideView; resultDeleted: boolean; resultContentHash: string; editable: boolean; editBlockedReason?: string;
   markerLines: number; resolution?: ResolutionRecord; draft?: unknown; targetChanges: DiffView; sourceChanges: DiffView; targetToResult: DiffView;
   filterAttribute?: string; mergeAttribute?: string;
+}
+
+/** Plan preview (read-only, no session). */
+export interface PlanCommit { sha: string; author: string; date: string; parents: string[]; subject: string; added?: number | null; deleted?: number | null; isMerge: boolean; }
+export interface PlanCommits { incoming: PlanCommit[]; targetOnly: PlanCommit[]; truncated: boolean; }
+export interface PlanFileView {
+  entry: MergeEntry; sourceLabel: string; targetLabel: string; incoming: DiffView; incomingNote?: string | null;
+  sourceChanges: DiffView; targetChanges: DiffView; sourceHistory: PlanCommit[]; targetHistory: PlanCommit[]; historyTruncated: boolean;
 }

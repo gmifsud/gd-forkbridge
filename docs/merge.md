@@ -51,7 +51,22 @@ choose repository + branches ─► analyze (pinned SHAs, merge-tree) ─► ses
 
    Filters: **All changes**, **Unresolved**, **Resolved**, **Auto-merged** (changed on both sides, merged by Git),
    **Special cases** (binary, add/add, modify/delete, unsupported). Each row shows path (and old path), what Git did,
-   what can be done here, the state and the reason.
+   what can be done here, the state and the reason. Clean entries also show their line counts (`+a −d`).
+
+   **Preview before a session.** The analysis lists the **commits being merged** (target..source) and the
+   **commits only on the target** (source..target). Click any file (or *Inspect*) to open the read-only
+   **merge preview**:
+
+   | Tab | Shows |
+   |---|---|
+   | Incoming change | target → analysis result: what the merge does to the target's file (empty for conflicts) |
+   | Source changes | base → source |
+   | Target changes | base → target |
+   | History | commits on each side that touched the file (following a rename's old path); select one to see its change to the file |
+
+   Keys: ←/→ (K/J) files, 1–4 tabs, Esc close. Nothing is written; the preview reads the harness mirror at the
+   plan's pinned commits. The analysis keeps its result tree under `refs/fb/merge/plans/<id>/result` so the
+   preview survives a mirror `git gc`.
 5. **Start merge session** → `/merge/sessions/<id>`. Click a file to open the **inspector**:
 
    | Tab | Shows |
@@ -188,6 +203,8 @@ exact branch name, and harness ids — never paths or git arguments.
 ```
 GET  /api/merge/repositories                     GET  /api/merge/repositories/{alias}/refs
 POST /api/merge/repositories/{alias}/refresh     POST /api/merge/plans            GET /api/merge/plans/{id}
+GET  /api/merge/plans/{id}/commits               GET  /api/merge/plans/{id}/files/{entryId}
+GET  /api/merge/plans/{id}/files/{entryId}/commits/{sha}   (sha must be in that file's history for the plan)
 POST /api/merge/plans/{id}/sessions              GET  /api/merge/sessions/{id}    GET /api/merge/sessions/{id}/files/{entryId}
 POST /api/merge/sessions/{id}/drafts | resolutions | finalize | reopen | validate | approve | publish | recover | abort
 ```

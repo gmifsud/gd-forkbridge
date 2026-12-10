@@ -119,6 +119,8 @@ public sealed class MergeAnalyzer
         {
             await _git.CheckedAsync(mirror, ["update-ref", $"refs/fb/merge/plans/{plan.Id}/source", src.Sha], ct: ct);
             await _git.CheckedAsync(mirror, ["update-ref", $"refs/fb/merge/plans/{plan.Id}/target", tgt.Sha], ct: ct);
+            // merge-tree's result tree and auto-merged blobs are otherwise unreferenced; keep them for the plan preview.
+            if (tree is not null) await _git.CheckedAsync(mirror, ["update-ref", $"refs/fb/merge/plans/{plan.Id}/result", tree], ct: ct);
         }
         return plan;
     }
@@ -157,6 +159,7 @@ public sealed class MergeAnalyzer
                 Source = sc is not null ? (sc.IsDelete ? null : Blob(sc.NewMode, sc.NewBlob)) : c.IsDelete ? null : Blob(c.NewMode, c.NewBlob),
                 Result = c.IsDelete ? null : Blob(c.NewMode, c.NewBlob),
                 Binary = c.IsBinary,
+                Added = c.IsBinary ? null : c.Added, Deleted = c.IsBinary ? null : c.Deleted,
                 Capabilities = EntryClassifier.CleanEntry,
             });
         }

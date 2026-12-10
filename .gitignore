@@ -13,3 +13,11 @@ TestResults/
 
 .vscode/
 out-spec/
+# agentforge generated
+.claude/skills
+.codex/skills
+.agents/skills
+.gemini/skills
+AGENTS.md
+CLAUDE.md
+GEMINI.md

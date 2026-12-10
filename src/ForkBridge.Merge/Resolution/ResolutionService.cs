@@ -50,7 +50,7 @@ public sealed record ResolveRequest(string EntryId, ResolutionAction Action, int
 
 public sealed class ResolutionService
 {
-    public const int MaxDiffBytes = 1024 * 1024;
+    public const int MaxDiffBytes = BlobDiff.MaxBytes;
     public const string AbsentHash = "absent";
     private readonly ForkBridgeConfig _cfg;
     private readonly MergeGit _git;
@@ -177,20 +177,8 @@ public sealed class ResolutionService
         return new SideView(label, blob, d.Info, d.Text);
     }
 
-    private async Task<DiffView> DiffAsync(string mirror, string? a, string? b, string la, string lb, CancellationToken ct)
-    {
-        if (a == b) return new DiffView("", false, false);
-        var empty = (await _git.CheckedAsync(mirror, ["hash-object", "-t", "blob", "--stdin"], [], ct: ct)).StdOut.Trim();
-        var r = await _git.RunAsync(mirror, ["diff", "--no-color", "--no-ext-diff", "--no-textconv", "-U3", a ?? empty, b ?? empty], ct: ct);
-        if (r.ExitCode is not (0 or 1)) return new DiffView("(diff unavailable)", false, false);
-        var bytes = r.StdOutBytes;
-        var truncated = bytes.Length > MaxDiffBytes;
-        var text = Encoding.UTF8.GetString(bytes, 0, Math.Min(bytes.Length, MaxDiffBytes));
-        if (text.Contains("\nBinary files ") || text.StartsWith("Binary files ")) return new DiffView("", false, true);
-        var at = text.IndexOf("\n@@", StringComparison.Ordinal);
-        var body = at >= 0 ? text[(at + 1)..] : text;
-        return new DiffView($"--- {(a is null ? "/dev/null" : la)}\n+++ {(b is null ? "/dev/null" : lb)}\n" + body, truncated, false);
-    }
+    private Task<DiffView> DiffAsync(string mirror, string? a, string? b, string la, string lb, CancellationToken ct)
+        => BlobDiff.BlobsAsync(_git, mirror, a, b, la, lb, ct);
 
     // ---- write --------------------------------------------------------------------------------
     private static void CheckRevision(MergeSession s, int expected)

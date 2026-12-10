@@ -52,7 +52,13 @@ public static class MergeEndpoints
             p.Id, p.CreatedAt, p.RepositoryAlias, source = p.Source, target = p.Target, p.Outcome, p.Counts,
         }));
         api.MapGet("/plans/{planId}", (string planId) => M().Store.LoadPlan(Id(planId)));
-        api.MapGet("/plans/{planId}/sessions", (string planId) => M().Store.ListSessions().Where(s => s.PlanId == planId)
+        // Read-only plan preview (no session): incoming commits, per-file diffs and per-file history.
+        api.MapGet("/plans/{planId}/commits", async (string planId, CancellationToken ct) => await M().PlanCommitsAsync(Id(planId), ct));
+        api.MapGet("/plans/{planId}/files/{fileId}", async (string planId, string fileId, CancellationToken ct)
+            => await M().PlanFileAsync(Id(planId), Id(fileId), ct));
+        api.MapGet("/plans/{planId}/files/{fileId}/commits/{sha}", async (string planId, string fileId, string sha, CancellationToken ct)
+            => await M().PlanCommitFileDiffAsync(Id(planId), Id(fileId), sha, ct));
+        api.MapGet("/plans/{planId}/sessions",(string planId) => M().Store.ListSessions().Where(s => s.PlanId == planId)
             .Select(s => new { s.Id, s.State, s.Revision, s.CreatedAt, s.CandidateSha }));
         api.MapPost("/plans/{planId}/sessions", (string planId, EmptyBody _) =>
         {

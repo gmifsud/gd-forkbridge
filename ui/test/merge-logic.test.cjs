@@ -74,3 +74,23 @@ test('editor keystrokes never trigger inspector shortcuts', () => {
   assert.equal(K.shortcutAllowed(k({ tagName: 'DIV' })), true);
   assert.equal(K.shortcutAllowed(k(null)), true);
 });
+
+test('plan preview: line stats are shown only when known', () => {
+  assert.equal(L.lineStat(12, 3), '+12 −3');
+  assert.equal(L.lineStat(0, 0), '+0 −0');
+  assert.equal(L.lineStat(5, null), '+5 −0');
+  assert.equal(L.lineStat(null, null), '');
+  assert.equal(L.lineStat(undefined, undefined), '');
+});
+
+test('plan preview: commit age is relative to an injected clock', () => {
+  const now = Date.parse('2026-12-08T12:00:00Z');
+  assert.equal(L.ago('2026-12-08T11:59:30Z', now), 'just now');
+  assert.equal(L.ago('2026-12-08T11:15:00Z', now), '45min ago');
+  assert.equal(L.ago('2026-12-08T09:00:00+00:00', now), '3h ago');
+  assert.equal(L.ago('2026-12-05T12:00:00Z', now), '3d ago');
+  assert.equal(L.ago('2026-11-17T12:00:00Z', now), '3w ago');
+  assert.equal(L.ago('2025-12-01T12:00:00Z', now), '1y ago');
+  assert.equal(L.ago('2026-12-09T12:00:00Z', now), 'just now'); // future (clock skew) never goes negative
+  assert.equal(L.ago('not a date', now), '');
+});

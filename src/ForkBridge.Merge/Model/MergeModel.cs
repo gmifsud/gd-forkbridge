@@ -122,6 +122,9 @@ public sealed record MergeEntry
     /// <summary>Blob in the analysis result tree (null for a conflicted path that is deleted, or absent).</summary>
     public SideBlob? Result { get; init; }
     public bool Binary { get; init; }
+    /// <summary>Lines added/deleted target→result for clean entries (null when unknown: conflicts, binary).</summary>
+    public int? Added { get; init; }
+    public int? Deleted { get; init; }
     public List<string> Messages { get; init; } = new();
     /// <summary>Paths that Git reported in the same conflict message (renames).</summary>
     public List<string> RelatedPaths { get; init; } = new();
